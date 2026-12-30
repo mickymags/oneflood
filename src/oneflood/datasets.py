@@ -344,6 +344,13 @@ def check_4_vfm1day(
     """
     This function will check for the VFM 1day GLB product. consider adding the VFM NRT product later.
     """
+    # Get earlier and later datetimes 
+    earlier, later = get_time_window(date_of_int, time_of_int, buffer)
+
+    # Get every date folder the window touches 
+    n_days = (later.date() - earlier.date()).days  
+    dates = [(earlier + timedelta(days=i)).strftime('%Y/%m/%d') for i in range(n_days + 1)]
+    
 
     tile1 = vfm_tiler(xmin, ymin)
     tile2 = vfm_tiler(xmin, ymax)

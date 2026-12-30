@@ -8,5 +8,6 @@ dependencies:
   - geopandas>=1.1
   - numpy
   - boto3
+  - gdal
   - pip:
       - git+https://github.com/mickymags/oneflood.git
