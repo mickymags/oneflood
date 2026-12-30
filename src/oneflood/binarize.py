@@ -9,7 +9,7 @@ def vfm_binarize(fm: flood_map) -> flood_map:
     """
     This function is designed to binarize the VFM_1day_GLB product
     """
-    assert fm.product == 'VFM', 'Only VFM can be used for the vfm_binarize function.'
+    assert fm.product == 'VFM_1day_GLB', 'Only VFM can be used for the vfm_binarize function.'
 
     fm_filepath = fm.filepath
     parent_dir = fm_filepath.parent 
@@ -44,17 +44,55 @@ def vfm_binarize(fm: flood_map) -> flood_map:
     # 50% flooded. We intentionally set 0-50% flooded pixels as non-flooded.
     vfm_data[(vfm_data > 100) & (vfm_data < 150)] = 0
 
+
+    # We put these out of order so that we dont overwrite the water as 1. 
+    ############# Set Masked Pixels to 2   ############
+    # Pixel values of 1 inidcate bad data pixels 
+    vfm_data[vfm_data == 1] = 2 
+
+    # Pixel values of 30 indicate pixels where there is cloud cover 
+    vfm_data[vfm_data == 30] = 2 
+
+    # Pixel values of 50 indicate pixels that have shadows from clouds or terrains 
+    vfm_data[vfm_data == 50] = 2
+
     ############# Set Water Pixels to 1    ############
     # Pixel values of 15 indicate open water without water fraction retrieval 
     vfm_data[vfm_data == 15] = 1 
 
-    # Pixel values of 00 indicate open normal water from a river, lake, reservation, ocean, etc. 
+    # Pixel values of 99 indicate open normal water from a river, lake, reservation, ocean, etc. 
     vfm_data[vfm_data == 99] = 1 
 
     # Pixel values greater than 150 indicate a pixel is 50% flooded or more 
     vfm_data[vfm_data >= 150] = 1
 
-    ############# Set Masked Pixels to 2   ############
+
+
+    ########### Create Output Raster #############
+    driver = gdal.GetDriverByName('GTiff')          # Get the GTiff Driver 
+    out_ds = driver.Create(
+        binary_vfm,                                 
+        vfm_open.RasterXSize,
+        vfm_open.RasterYSize,
+        1,
+        gdal.GDT_Byte
+    )
+
+    ########### Copy Spatial Metadata ###########
+    out_ds.SetGeoTransform(vfm_open.GetGeoTransform())
+    out_ds.SetProjection(vfm_open.GetProjection())
+
+    ########## Write Modified Array  #############
+    out_band = out_ds.GetRasterBand(1)
+    out_band.SetNoDataValue(2)
+    out_band.WriteArray(vfm_data)
+
+    ########## Clean Up ###########################
+    out_band.FlushCache()
+    out_band = None 
+    vfm_band = None 
+    vfm_open = None 
+    out_ds = None
 
     return None 
 
@@ -199,3 +237,9 @@ my_s1_str = '/home/mmaganini/Documents/oneflood_ancil/igarss/data/OPERA_L3_DSWx-
 
 my_s1_fm = flood_map(my_s1_str)
 dswxs1_binarize(my_s1_fm)
+
+vfm_str = '/home/mmaganini/Documents/oneflood_ancil/igarss/data/VIIRS-Flood-1day-GLB019_v2r0_blend_s202504101811320_e202504102046340_c202504110319085.tif'
+
+my_vfm_fm = flood_map(vfm_str)
+
+vfm_binarize(my_vfm_fm)

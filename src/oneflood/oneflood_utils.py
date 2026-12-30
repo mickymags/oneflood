@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 import geopandas as gpd
 from timezonefinder import timezone_at
 import numpy as np
+from flood_maps import flood_map
 
 
 """
@@ -49,6 +50,18 @@ def region_to_bounds(bbox=None, shapefile=None, geojson=None):
 
   gdf = gdf.to_crs("EPSG:4326")
   return tuple(gdf.total_bounds)
+
+def fm_merge(input_dir : Path):
+  """
+  This function will merge all files located within the directory input_dir. 
+  All files within input_dir must be of type flood_map. 
+  """
+  unique_product = []
+  unique_layer = []
+
+  for file in input_dir.iterdir(): 
+    flood_file = flood_map(flood_file)
+    print(file)
 
 def find_earliest_date(iso_dates):
   """
