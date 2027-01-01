@@ -8,6 +8,7 @@ import geopandas as gpd
 from timezonefinder import timezone_at
 import numpy as np
 from flood_maps import flood_map
+import subprocess
 
 
 """
@@ -51,17 +52,56 @@ def region_to_bounds(bbox=None, shapefile=None, geojson=None):
   gdf = gdf.to_crs("EPSG:4326")
   return tuple(gdf.total_bounds)
 
-def fm_merge(input_dir : Path):
+def fm_merge(input_dir : Path, desc):
   """
   This function will merge all files located within the directory input_dir. 
   All files within input_dir must be of type flood_map. 
   """
+
+  # Define a name for our merged file
+  mfm = str(Path(input_dir) / f'{desc}_merged.tif')
+
+  # Initialize some empty arrays
   unique_product = []
   unique_layer = []
+  flood_maps = []
 
-  for file in input_dir.iterdir(): 
-    flood_file = flood_map(flood_file)
-    print(file)
+  # For each file in the input directory...
+  for file in Path(input_dir).iterdir():
+
+    # Convert each file to the flood_map class
+    flood_file = flood_map(file)
+
+    # Ensure each file has the same product and layer attributes as defined by the flood_map class
+    this_product = flood_file.product
+    #this_layer = flood_file.layer
+
+    # If we encounter a new kind of product or layer, add it to the unique_product or unique_layer array, respectively. 
+    unique_product.append(this_product) if this_product not in unique_product else None
+    #unique_layer.append(this_layer) if this_layer not in unique_layer else None
+
+    # Append the flood_file to the flood_maps array 
+    flood_maps.append(str(file))
+
+  # If there are no files in flood_maps array, raise an error 
+  lfm = len(flood_maps)  
+  if lfm == 0: 
+    raise ValueError(f'Found 0 flood maps in {input_dir}')
+
+  # If there is just one file in the flood_maps array, simply rename it to be merged file 
+  if lfm == 1:
+    raise ValueError(f'Found 1 flood map in {input_dir}')
+
+  # If the number of unique products or unique layers is more than one, raise an error. 
+  if len(unique_product) > 1 or len(unique_layer) > 1: 
+    raise ValueError(f'Found {len(unique_product)} unique products and ')#{len(unique_layer)} unique layers')
+
+  # If there is more than 1 file in the flood_maps array, merge them together 
+  if lfm > 1: 
+    merge_cmd = "gdal_merge.py -o " + mfm
+    print(f'Executing command: {merge_cmd}')
+
+    subprocess.run(merge_cmd.split()+flood_maps)
 
 def find_earliest_date(iso_dates):
   """

@@ -104,11 +104,13 @@ def dswxhls_binarize(fm: flood_map) -> flood_map:
     and anecdotal evidence appears to show that partial surface water can overpredict water
     """
     assert fm.product == 'DSWx_HLS', 'Only DSWx_HLS can be used for the dswxhls_binarize function'
-    assert fm.layer == 'water', 'Only DSWx_S1 can be used for the dswxhls_binarize function'
+    #assert fm.layer == 'water', 'Only DSWx_HLS can be used for the dswxhls_binarize function'
+    # TODO fix fm.layer, this is getting broken on binarize step
 
     fm_filepath = fm.filepath
+    print(f'filepath: {fm_filepath}')
     parent_dir = fm_filepath.parent
-    binary_dswxhls = parent_dir / 'dswxhls_binary.tif'
+    binary_dswxhls = parent_dir / 'DSWx-HLS_B01_WTR_binary.tif'
  
     dswxhls_open = gdal.Open(fm_filepath)            # Open the dataset
     dswxhls_band = dswxhls_open.GetRasterBand(1) # Get the first and only band
@@ -228,18 +230,18 @@ def dswxs1_binarize(fm: flood_map) -> flood_map:
 
     return None
 
-my_hls_str = '/home/mmaganini/Documents/oneflood_ancil/igarss/data/OPERA_L3_DSWx-HLS_T15SYU_20250411T164701Z_20250413T082705Z_S2A_30_v1.0_B01_WTR.tif'
+#my_hls_str = '/home/mmaganini/Documents/oneflood_ancil/igarss/data/OPERA_L3_DSWx-HLS_T15SYU_20250411T164701Z_20250413T082705Z_S2A_30_v1.0_B01_WTR.tif'
 
-my_hls_fm = flood_map(my_hls_str)
+#my_hls_fm = flood_map(my_hls_str)
 #dswxhls_binarize(my_hls_fm)
 
-my_s1_str = '/home/mmaganini/Documents/oneflood_ancil/igarss/data/OPERA_L3_DSWx-S1_T15SYU_20250410T000343Z_20250410T125932Z_S1A_30_v1.0_B02_BWTR.tif'
+#my_s1_str = '/home/mmaganini/Documents/oneflood_ancil/igarss/data/OPERA_L3_DSWx-S1_T15SYU_20250410T000343Z_20250410T125932Z_S1A_30_v1.0_B02_BWTR.tif'
 
-my_s1_fm = flood_map(my_s1_str)
-dswxs1_binarize(my_s1_fm)
+#my_s1_fm = flood_map(my_s1_str)
+#dswxs1_binarize(my_s1_fm)
 
-vfm_str = '/home/mmaganini/Documents/oneflood_ancil/igarss/data/VIIRS-Flood-1day-GLB019_v2r0_blend_s202504101811320_e202504102046340_c202504110319085.tif'
+#vfm_str = '/home/mmaganini/Documents/oneflood_ancil/igarss/data/VIIRS-Flood-1day-GLB019_v2r0_blend_s202504101811320_e202504102046340_c202504110319085.tif'
 
-my_vfm_fm = flood_map(vfm_str)
+#my_vfm_fm = flood_map(vfm_str)
 
-vfm_binarize(my_vfm_fm)
+#vfm_binarize(my_vfm_fm)

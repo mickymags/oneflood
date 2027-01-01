@@ -10,13 +10,17 @@ class flood_map():
 
         local_path = str(self.filepath).split('/')[-1]
 
+        print(f'filename being evaluated: {local_path}')
+
         ################### Identify the product, tag it as a product attribute #################
-        if local_path.startswith('OPERA_L3_DSWx-S1'):
+        #if local_path.startswith('OPERA_L3_DSWx-S1'):
+        if 'DSWx-S1' in local_path:
             self.product = 'DSWx_S1'
             print('s1')
-        elif local_path.startswith('OPERA_L3_DSWx-HLS'):
-            print('HLS')
+        # elif'local_path.startswith('OPERA_L3_DSWx-HLS'):
+        elif 'DSWx-HLS' in local_path:
             self.product = 'DSWx_HLS'
+            print('HLS')
         elif local_path.startswith('VIIRS-Flood-1day-GLB'):
             self.product = 'VFM_1day_GLB'
             print('VIIRS')
@@ -27,17 +31,17 @@ class flood_map():
 
         ############## Identify the Product Layer ########################
         if self.product == 'DSWx_S1':
-            if local_path.endswith('B01_WTR.tif'):
+            if 'B01_WTR' in local_path:
                 self.layer = 'water'
-            if local_path.endswith('B02_BWTR.tif'):
+            if 'B02_BWTR' in local_path: 
                 self.layer = 'binary_water'
 
         if self.product == 'DSWx_HLS':
-            if local_path.endswith('B01_WTR.tif'):
+            if 'B01_WTR' in local_path:
                 self.layer = 'water'
-            if local_path.endswith('B02_BWTR.tif'):
+            if 'B02_BWTR' in local_path:
                 self.layer = 'binary_water'
-
+                
         #TODO add GFM, VFM, and MCDWD 
 
         ############# Assign Other Attributes ############

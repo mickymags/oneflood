@@ -1,0 +1,6 @@
+Test for DSWx-HLS 
+
+xmin: -90.25
+xmax: -89.90
+ymin: 35.11
+ymax: 35.35

@@ -3,6 +3,11 @@ from datetime import datetime, timedelta
 import boto3 
 from botocore.client import Config 
 from botocore import UNSIGNED
+from pathlib import Path
+from oneflood_utils import fm_merge
+from binarize import dswxhls_binarize
+import os
+from flood_maps import flood_map
 
 from oneflood_utils import (
     get_bbox_timezone, utc_2_local, 
@@ -13,6 +18,9 @@ from oneflood_utils import (
     military_to_civil, 
     modis_tiler
 )
+
+# This dictionary is just used for this script. The attributes of each flood map dataset 
+# are shown in the flood_map class in the flood_maps.py script. 
 
 dataset_info_dict = {
     "DSWx-NI": {
@@ -52,6 +60,7 @@ dataset_info_dict = {
     },
 }
 
+
 dswx_s1_start_date = dataset_info_dict["DSWx-S1"]["start_date"]
 
 #print(f' dswxs1 sd: {dswx_s1_start_date}')
@@ -62,6 +71,12 @@ def get_time_window(date_of_int, time_of_int="12:00:00", buffer = 12):
     later = center + timedelta(hours = buffer)
     return earlier, later
 
+
+#################################################################################
+#    Section 1: Checking for Availability of Flood Maps                         # 
+#                                                                               #
+#    We have one for DSWx-S1, DSWx-HLS, and VFM TODO MCDWD AND GFM AND NISAR    #
+#################################################################################
 def check_4_dswxs1(
         date_of_int : str,
         xmin : float, 
@@ -264,24 +279,6 @@ def check_4_dswxhls(
     if num_dswxhls_results == 0:
         dswxhls_return_string = 'DSWx-HLS is not available for your time period and region of interest'
     else: 
-        """
-        first_hls = dswxhls_results[0]
-
-        temp_hls = first_hls['umm']['TemporalExtent']['RangeDateTime']['BeginningDateTime']
-
-        print(f'temp_hls: {temp_hls}')
-        hls_local_time = utc_2_local(temp_hls, xmin, ymin, xmax, ymax).split(".")[0]
-
-        hls_date = hls_local_time[:10]
-        hls_time = hls_local_time[11:]
-
-        hls_time_obj = datetime.strptime(hls_time, "%H:%M:%S")
-        hls_std_time = hls_time_obj.strftime("%I:%M %p")
-
-        dswxhls_return_string = f"DSWx-HLS overpass occurred on {hls_std_time} local time on {hls_date}"
-
-        return dswxhls_return_string
-        """
         dswxhls_start_times = []
         dswxhls_end_times = []
 
@@ -452,6 +449,9 @@ def check_4_mcdwd(
     modis_string = 'placeholder string'
 
     return modis_string
+
+
+
 def dataset_info(
         date_of_int : str, 
         xmin : float, 
@@ -553,7 +553,8 @@ def dataset_info(
         buffer,
         utc
     )
-    
+
+    # TO DO ADD DSWX-NI (ONCE AVAILABLE) AND MCDWD HERE
 
     info_dict = [dswxs1_check, dswxhls_check, vfm_check] 
 
@@ -565,6 +566,149 @@ def dataset_info(
         print(i)
 
     return info_dict
+
+
+    #################################################################################
+    #    Section 2: DOWNLOADING INDIVIDUAL FLOODMAPS                                # 
+    #                                                                               #
+    #    TODO DSWx-S1, DSWx-HLS, VFM, MCDWD AND GFM AND NISAR                       #
+    #################################################################################
+
+
+def download_dswxhls(
+    work_dir : Path,
+    date_of_int : str,
+    xmin : float, 
+    ymin : float, 
+    xmax : float, 
+    ymax : float,
+    time_of_int : str = "12:00:00",
+    buffer : int = 12,
+    utc: bool = True
+) -> str:
+
+    """
+    This function is designed to download only the WTR layer of the DSWx-HLS flood map products. 
+    """
+    
+    input_iso_datetime = date_of_int + 'T' + time_of_int
+
+    # If utc boolean is set to False, convert from local time to UTC 
+    if utc == False:
+        utc_datetime = local_2_utc(input_iso_datetime)
+
+    # If utc boolean is set to true, set utc_datetime equal to the input datetime
+    else: 
+        utc_datetime = input_iso_datetime
+
+    #print(f'UTC Datetime of interest: {utc_datetime}')
+
+    start_and_end_times = time_bufferer(utc_datetime, buffer)
+
+    start_time_utc = start_and_end_times[0]
+    end_time_utc = start_and_end_times[1]
+
+    ######################################################
+    #     Step 2: Check for DSWx-S1 files                # 
+    ######################################################
+    
+    # Check for netrc file 
+    check_4_netrc() 
+    
+    # Download files with earthaccess 
+    dswxhls_results = earthaccess.search_data(
+        short_name = "OPERA_L3_DSWX-HLS_V1",
+        cloud_hosted = True, 
+        temporal = (start_time_utc, end_time_utc),
+        bounding_box = (xmin, ymin, xmax, ymax)
+    )
+
+    ################### Download only B01_WTR files #########
+    download_links = []   # Create empty download_links folder
+
+    for product in dswxhls_results:           # For each product in dswxhls_results...
+        for link in product.data_links():       # Extract Product Link
+            if 'B01_WTR' in link:             # If the link is the WTR layer 
+                download_links.append(link)   # Append it to the download_links folder.
+
+    # Ensure the working directory exists. 
+    work_dir = Path(work_dir)
+    work_dir.mkdir(parents = True, exist_ok = True)
+
+    # Authenticate with Earthdata 
+    earthaccess.login()
+
+    # Convert the working directr
+    work_dir_str = str(work_dir) 
+
+    len_results = len(dswxhls_results)
+    print(f' Downloading {len_results} DSWx-HLS products')
+
+    # Download the DSWx_HLS Tiles 
+
+    downloaded = earthaccess.download(
+        download_links,
+        local_path = work_dir_str
+    )
+
+    # Check Download Results 
+    print(f'Downloaded {len(downloaded)} files ')
+
+
+    # Rename each tile to follow a common pattern
+    for j, file in enumerate(Path(work_dir).iterdir()):
+
+        # If the file downloaded is not a DSWx-HLS, raise an error 
+        if 'DSWx-HLS' not in file.name:
+            raise ValueError(f'A file in {work_dir} does not appear to be a DSWx-HLS tile')
+
+        suffix = f"OPERA_L3_DSWx-HLS_pt{j + 1}.tif"
+        
+        file.rename(Path(work_dir) / suffix)
+
+def dmb_dswxhls(
+    work_dir : Path,
+    date_of_int : str,
+    xmin : float, 
+    ymin : float, 
+    xmax : float, 
+    ymax : float,
+    time_of_int : str = "12:00:00",
+    buffer : int = 12,
+    utc: bool = True
+): 
+    """
+    Download, Merge, and Binarize DSWx-HLS
+    """   
+
+    # Step 1: Download DSWx-HLS tiles
+    download_dswxhls(work_dir, date_of_int, xmin, ymin, xmax, ymax, time_of_int, buffer, utc)
+
+    # Step 2: Merge 
+    fm_merge(work_dir, 'DSWx-HLS_B01_WTR')
+
+    print(f'Merged flood map written to {work_dir}/DSWx-HLS_merged.tif')
+
+    # Step 3: Binarize
+    # Define work_dir 
+    merged_file = Path(work_dir) / "DSWx-HLS_B01_WTR_merged.tif"
+
+    print(f'merged_file is {merged_file}')
+
+    my_fm = flood_map(merged_file)
+
+    my_fm_product = my_fm.product 
+    my_fm_filename = my_fm.filepath
+
+    print(f'my_fm_filename: {my_fm_filename}')
+    print(f'my_fm_product: {my_fm_product}')
+    
+    dswxhls_binarize(flood_map(merged_file))
+
+    # Step 4: Delete all files that are not the binary file 
+    for file in Path(work_dir).iterdir(): 
+        if file.name != 'DSWx-HLS_B01_WTR_binary.tif':
+            file.unlink()
 
 
 #print(check)

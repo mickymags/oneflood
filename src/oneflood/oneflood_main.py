@@ -1,7 +1,7 @@
 import argparse 
 
 from oneflood_utils import setup_earthdata_netrc, region_to_bounds
-from datasets import dataset_info
+from datasets import dataset_info, dmb_dswxhls
 
 def main(): 
     parser = argparse.ArgumentParser(
@@ -106,6 +106,78 @@ def main():
     # Associate this command with its function
     info_parser.set_defaults(func = dataset_info)
 
+    ################################################################
+    #          Command 3: Download_dswxhls                         #
+    ################################################################
+    dl_dswxhls_parser = subparsers.add_parser(
+        "dl_dswx_hls",
+        help = "Download the merged DSWx-HLS product"
+    )
+
+    region = dl_dswxhls_parser.add_mutually_exclusive_group(required = True)
+
+    region.add_argument(
+        "--bbox", 
+        nargs = 4, 
+        type = float,
+        metavar = ("XMIN", "YMIN", "XMAX", "YMAX"),
+        help = "Bounding Box in latitude and longitude. Format: mininimum_longitude, minimum_latitude, \
+                maximum_longitude, maximum_latitude. Mutually exclusive with shapefile and geojson arguments. "
+    )
+
+    region.add_argument(
+        "--shapefile", 
+        help = "Absolute path to a shapefile, must end in .shp defining the region of interest in latitude/longitude \
+            (ESPG:4326). Mutually exclusive with bbox and geojson arguments."
+    )
+
+    region.add_argument(
+        "--geojson",
+        help = "Absolute path to a geojson file defining the region of interest in latitude/longitude (EPSG:4326). \
+            Mutually exclusive with shapefile and bbox arguments."
+    )
+
+    dl_dswxhls_parser.add_argument(
+        "--date", 
+        dest = "date_of_int",
+        required = True,
+        help = "Date in 'YYYY-MM-DD' format", 
+    )
+
+    dl_dswxhls_parser.add_argument(
+        "--time", 
+        dest = "time_of_int",
+        default = "12:00:00",
+        help = "Optional Argument. Time in HH:MM:SS format. If your time is in local time, set the utc_flag to False", 
+    )
+
+
+    dl_dswxhls_parser.add_argument(
+        "--buffer", 
+        type = int, 
+        default = 12, 
+        help = "Optional argument. Number of hours before and after time of interest to search" 
+    )
+
+
+    dl_dswxhls_parser.add_argument(
+        "--utc_flag", 
+        dest = "utc",
+        action = argparse.BooleanOptionalAction,
+        default = True,
+        help = "Optional argument. Flag to indicate whether time is in utc or not. True indicates that the time given\
+            in the time argument is in UTC. False indicates that the time given is in local time\
+                Will be set to True by default."    
+    )
+
+    dl_dswxhls_parser.add_argument(
+        "--directory",
+        dest = "work_dir",
+        required = True,
+        help = "Working Directory To Download DSWx-HLS images to"
+    )
+
+    dl_dswxhls_parser.set_defaults(func=dmb_dswxhls)
     """
     ########################################################
     #         Command 2: convert UTC 2 Local               # 
