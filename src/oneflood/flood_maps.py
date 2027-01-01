@@ -10,20 +10,18 @@ class flood_map():
 
         local_path = str(self.filepath).split('/')[-1]
 
-        print(f'filename being evaluated: {local_path}')
-
         ################### Identify the product, tag it as a product attribute #################
         #if local_path.startswith('OPERA_L3_DSWx-S1'):
         if 'DSWx-S1' in local_path:
             self.product = 'DSWx_S1'
-            print('s1')
+            #print('s1')
         # elif'local_path.startswith('OPERA_L3_DSWx-HLS'):
         elif 'DSWx-HLS' in local_path:
             self.product = 'DSWx_HLS'
-            print('HLS')
+            #print('HLS')
         elif local_path.startswith('VIIRS-Flood-1day-GLB'):
             self.product = 'VFM_1day_GLB'
-            print('VIIRS')
+            #print('VIIRS')
 
         ### TODO need to add GFM and MCDWD product here ###
         else: 

@@ -99,9 +99,19 @@ def fm_merge(input_dir : Path, desc):
   # If there is more than 1 file in the flood_maps array, merge them together 
   if lfm > 1: 
     merge_cmd = "gdal_merge.py -o " + mfm
-    print(f'Executing command: {merge_cmd}')
+    #print(f'Executing command: {merge_cmd}')
 
-    subprocess.run(merge_cmd.split()+flood_maps)
+    # This is replaced with the more complicated output below so we get quiet output to the console.
+    #subprocess.run(merge_cmd.split()+flood_maps)
+
+    cmd = [*merge_cmd.split(), *(str(p) for p in flood_maps)]
+
+    res = subprocess.run(
+      cmd, 
+      stdout = subprocess.DEVNULL,
+      stderr = subprocess.DEVNULL,
+      check = True
+    )
 
 def find_earliest_date(iso_dates):
   """

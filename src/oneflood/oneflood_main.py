@@ -1,7 +1,7 @@
 import argparse 
 
 from oneflood_utils import setup_earthdata_netrc, region_to_bounds
-from datasets import dataset_info, dmb_dswxhls
+from datasets import dataset_availability, dmb_dswxhls
 
 def main(): 
     parser = argparse.ArgumentParser(
@@ -42,14 +42,14 @@ def main():
     netrc_parser.set_defaults(func = setup_earthdata_netrc)
 
     ##########################################################
-    #           Command 2: Dataset_info                      #
+    #            Command 2: Dataset_availability             #
     ##########################################################
-    info_parser = subparsers.add_parser(
-        "dataset_info", 
-        help = "Determine availability and info of surface water products"
+    availability_parser = subparsers.add_parser(
+        "dataset_availability", 
+        help = "Determine availability of surface water products for a user-defined time period and region of interest."
     )
 
-    region = info_parser.add_mutually_exclusive_group(required = True)
+    region = availability_parser.add_mutually_exclusive_group(required = True)
 
     region.add_argument(
         "--bbox", 
@@ -72,28 +72,28 @@ def main():
             Mutually exclusive with shapefile and bbox arguments."
     )
 
-    info_parser.add_argument(
+    availability_parser.add_argument(
         "--date", 
         dest = "date_of_int",
         required = True,
         help = "Date in 'YYYY-MM-DD' format", 
     )
 
-    info_parser.add_argument(
+    availability_parser.add_argument(
         "--time", 
         dest = "time_of_int",
         default = "12:00:00",
         help = "Optional Argument. Time in HH:MM:SS format. If your time is in local time, set the utc_flag to False", 
     )
 
-    info_parser.add_argument(
+    availability_parser.add_argument(
         "--buffer", 
         type = int, 
         default = 12, 
         help = "Optional argument. Number of hours before and after time of interest to search" 
     )
 
-    info_parser.add_argument(
+    availability_parser.add_argument(
         "--utc_flag", 
         dest = "utc",
         action = argparse.BooleanOptionalAction,
@@ -104,7 +104,7 @@ def main():
     )
 
     # Associate this command with its function
-    info_parser.set_defaults(func = dataset_info)
+    availability_parser.set_defaults(func = dataset_availability)
 
     ################################################################
     #          Command 3: Download_dswxhls                         #

@@ -5,6 +5,8 @@ from pathlib import Path
 from flood_maps import flood_map
 from osgeo import gdal
 
+gdal.UseExceptions()
+
 def vfm_binarize(fm: flood_map) -> flood_map: 
     """
     This function is designed to binarize the VFM_1day_GLB product
@@ -108,7 +110,7 @@ def dswxhls_binarize(fm: flood_map) -> flood_map:
     # TODO fix fm.layer, this is getting broken on binarize step
 
     fm_filepath = fm.filepath
-    print(f'filepath: {fm_filepath}')
+    #print(f'filepath: {fm_filepath}')
     parent_dir = fm_filepath.parent
     binary_dswxhls = parent_dir / 'DSWx-HLS_B01_WTR_binary.tif'
  
@@ -165,7 +167,7 @@ def dswxhls_binarize(fm: flood_map) -> flood_map:
     dswxhls_open = None 
     out_ds = None
 
-    print(f"Binary Map printed to {binary_dswxhls}")
+    #print(f"Binary Map printed to {binary_dswxhls}")
 
 def dswxs1_binarize(fm: flood_map) -> flood_map:
     """
@@ -226,7 +228,7 @@ def dswxs1_binarize(fm: flood_map) -> flood_map:
     dswxs1_open = None 
     out_ds = None
 
-    print(f"Binary Map printed to {binary_dswxs1}")
+    #print(f"Binary Map printed to {binary_dswxs1}")
 
     return None
 

@@ -1,6 +1,2 @@
-Test for DSWx-HLS 
-
-xmin: -90.25
-xmax: -89.90
-ymin: 35.11
-ymax: 35.35
+Test for dl_dswxhls
+python oneflood_main.py dl_dswx_hls --bbox -90.25 35.11 -89.90 35.35 --date 2025-04-09 --buffer 12 --directory /home/mmaganini/Documents/oneflood_ancil/dmb_test^C

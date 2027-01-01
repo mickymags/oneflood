@@ -6,7 +6,7 @@ from botocore import UNSIGNED
 from pathlib import Path
 from oneflood_utils import fm_merge
 from binarize import dswxhls_binarize
-import os
+#import os
 from flood_maps import flood_map
 
 from oneflood_utils import (
@@ -288,7 +288,7 @@ def check_4_dswxhls(
             temp_hls_start = i['umm']['TemporalExtent']['RangeDateTime']['BeginningDateTime']
 
             temp_hls_start = temp_hls_start[:-8] + '.000000'
-            print(temp_hls_start)
+            #print(temp_hls_start)
 
             dswxhls_start_times.append(temp_hls_start)
 
@@ -311,8 +311,8 @@ def check_4_dswxhls(
         dswxhls_late_local = utc_2_local(dswxhls_late_time, xmin, ymin, xmax, ymax)
         dswxhls_late_civil = military_to_civil(dswxhls_late_local)
 
-        print(dswxhls_early_civil)
-        print(dswxhls_late_civil)
+        #print(dswxhls_early_civil)
+        #print(dswxhls_late_civil)
 
         # If early and late products were acquired on the same date and same time
         if dswxhls_early_civil == dswxhls_late_civil:
@@ -399,7 +399,7 @@ def check_4_vfm1day(
             my_key_split = my_key.split(redux_date)#[1][:7]
             vfm_start = my_key_split[1][:7]
             vfm_end = my_key_split[2][:7]
-            print(my_key)
+            #print(my_key)
             #print(my_key_split)
 
             vfm_start_iso = date_of_int + 'T' + vfm_start[:2] + ':' + vfm_start[2:4] + '.' + vfm_start[4:7]
@@ -452,7 +452,7 @@ def check_4_mcdwd(
 
 
 
-def dataset_info(
+def dataset_availability(
         date_of_int : str, 
         xmin : float, 
         ymin : float, 
@@ -491,7 +491,7 @@ def dataset_info(
     earlier = user_datetime - timedelta(hours = buffer)
     later = user_datetime + timedelta(hours = buffer)
 
-    print(f'user_datetime: {user_datetime}')
+    #print(f'user_datetime: {user_datetime}')
 
     # If the UTC Flag is true 
     if utc == True:
@@ -505,7 +505,7 @@ def dataset_info(
     ######### Step 1a: Check to see if requested date is within spatiotemporal bounds for DSWx-S1 ######### 
 
     print('='*60)
-    print('DSWx-S1')        
+    #print('DSWx-S1')        
     dswxs1_date = datetime.fromisoformat(dataset_info_dict["DSWx-S1"]["start_date"])
     #user_date = datetime.fromisoformat(date_of_int)
 
@@ -642,7 +642,8 @@ def download_dswxhls(
     work_dir_str = str(work_dir) 
 
     len_results = len(dswxhls_results)
-    print(f' Downloading {len_results} DSWx-HLS products')
+    print('='*60)
+    print(f' Downloading DSWx-HLS products')
 
     # Download the DSWx_HLS Tiles 
 
@@ -652,7 +653,7 @@ def download_dswxhls(
     )
 
     # Check Download Results 
-    print(f'Downloaded {len(downloaded)} files ')
+    #print(f'Downloaded {len(downloaded)} files ')
 
 
     # Rename each tile to follow a common pattern
@@ -687,21 +688,21 @@ def dmb_dswxhls(
     # Step 2: Merge 
     fm_merge(work_dir, 'DSWx-HLS_B01_WTR')
 
-    print(f'Merged flood map written to {work_dir}/DSWx-HLS_merged.tif')
+    #print(f'Merged flood map written to {work_dir}/DSWx-HLS_merged.tif')
 
     # Step 3: Binarize
     # Define work_dir 
     merged_file = Path(work_dir) / "DSWx-HLS_B01_WTR_merged.tif"
 
-    print(f'merged_file is {merged_file}')
+    #print(f'merged_file is {merged_file}')
 
     my_fm = flood_map(merged_file)
 
     my_fm_product = my_fm.product 
     my_fm_filename = my_fm.filepath
 
-    print(f'my_fm_filename: {my_fm_filename}')
-    print(f'my_fm_product: {my_fm_product}')
+    #print(f'my_fm_filename: {my_fm_filename}')
+    #print(f'my_fm_product: {my_fm_product}')
     
     dswxhls_binarize(flood_map(merged_file))
 
@@ -709,6 +710,8 @@ def dmb_dswxhls(
     for file in Path(work_dir).iterdir(): 
         if file.name != 'DSWx-HLS_B01_WTR_binary.tif':
             file.unlink()
+
+    print(f'DSWx-HLS map written to {merged_file}')
 
 
 #print(check)
