@@ -179,7 +179,7 @@ def dswxs1_binarize(fm: flood_map) -> flood_map:
     fm_filepath = fm.filepath 
     parent_dir = fm_filepath.parent 
 
-    binary_dswxs1 = parent_dir / 'dswxs1_binary.tif'
+    binary_dswxs1 = parent_dir / 'DSWx-S1_B02_BWTR_binary.tif'
 
     dswxs1_open = gdal.Open(fm_filepath)
     dswxs1_band = dswxs1_open.GetRasterBand(1)

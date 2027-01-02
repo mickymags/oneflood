@@ -5,7 +5,7 @@ from botocore.client import Config
 from botocore import UNSIGNED
 from pathlib import Path
 from oneflood_utils import fm_merge
-from binarize import dswxhls_binarize
+from binarize import dswxhls_binarize, dswxs1_binarize
 #import os
 from flood_maps import flood_map
 
@@ -568,11 +568,11 @@ def dataset_availability(
     return info_dict
 
 
-    #################################################################################
-    #    Section 2: DOWNLOADING INDIVIDUAL FLOODMAPS                                # 
-    #                                                                               #
-    #    TODO DSWx-S1, DSWx-HLS, VFM, MCDWD AND GFM AND NISAR                       #
-    #################################################################################
+#################################################################################
+#    Section 2: DOWNLOADING INDIVIDUAL FLOODMAPS                                # 
+#                                                                               #
+#    TODO DSWx-S1, DSWx-HLS, VFM, MCDWD AND GFM AND NISAR                       #
+#################################################################################
 
 
 def download_dswxhls(
@@ -667,6 +667,105 @@ def download_dswxhls(
         
         file.rename(Path(work_dir) / suffix)
 
+def download_dswxs1(
+    work_dir : Path,
+    date_of_int : str,
+    xmin : float, 
+    ymin : float, 
+    xmax : float, 
+    ymax : float,
+    time_of_int : str = "12:00:00",
+    buffer : int = 12,
+    utc: bool = True
+) -> str:
+
+    """
+    This function is designed to download only the BWTR layer of the DSWx-S1 flood map products. 
+    """
+    
+    input_iso_datetime = date_of_int + 'T' + time_of_int
+
+    # If utc boolean is set to False, convert from local time to UTC 
+    if utc == False:
+        utc_datetime = local_2_utc(input_iso_datetime)
+
+    # If utc boolean is set to true, set utc_datetime equal to the input datetime
+    else: 
+        utc_datetime = input_iso_datetime
+
+    #print(f'UTC Datetime of interest: {utc_datetime}')
+
+    start_and_end_times = time_bufferer(utc_datetime, buffer)
+
+    start_time_utc = start_and_end_times[0]
+    end_time_utc = start_and_end_times[1]
+
+    ######################################################
+    #     Step 2: Check for DSWx-S1 files                # 
+    ######################################################
+    
+    # Check for netrc file 
+    check_4_netrc() 
+    
+    # Download files with earthaccess 
+    dswxs1_results = earthaccess.search_data(
+        short_name = "OPERA_L3_DSWX-S1_V1",
+        cloud_hosted = True, 
+        temporal = (start_time_utc, end_time_utc),
+        bounding_box = (xmin, ymin, xmax, ymax)
+    )
+
+    ################### Download only B01_WTR files #########
+    download_links = []   # Create empty download_links folder
+
+    for product in dswxs1_results:           # For each product in dswxhls_results...
+        for link in product.data_links():       # Extract Product Link
+            if 'B02_BWTR' in link:             # If the link is the WTR layer 
+                download_links.append(link)   # Append it to the download_links folder.
+
+    # Ensure the working directory exists. 
+    work_dir = Path(work_dir)
+    work_dir.mkdir(parents = True, exist_ok = True)
+
+    # Authenticate with Earthdata 
+    earthaccess.login()
+
+    # Convert the working directr
+    work_dir_str = str(work_dir) 
+
+    len_results = len(dswxs1_results)
+    print('='*60)
+    print(f' Downloading DSWx-S1 products')
+
+    # Download the DSWx_HLS Tiles 
+
+    downloaded = earthaccess.download(
+        download_links,
+        local_path = work_dir_str
+    )
+
+    # Check Download Results 
+    #print(f'Downloaded {len(downloaded)} files ')
+
+
+    # Rename each tile to follow a common pattern
+    for j, file in enumerate(Path(work_dir).iterdir()):
+
+        # If the file downloaded is not a DSWx-HLS, raise an error 
+        if 'DSWx-S1' not in file.name:
+            raise ValueError(f'A file in {work_dir} does not appear to be a DSWx-S1 tile')
+
+        suffix = f"OPERA_L3_DSWx-S1_pt{j + 1}.tif"
+        
+        file.rename(Path(work_dir) / suffix)
+
+
+#################################################################################
+#    Section 3: DMB: Download, Merge, and Binarize                              # 
+#                                                                               #
+#    TODO DSWx-S1, DSWx-HLS, VFM, MCDWD AND GFM AND NISAR                       #
+#################################################################################
+
 def dmb_dswxhls(
     work_dir : Path,
     date_of_int : str,
@@ -698,20 +797,59 @@ def dmb_dswxhls(
 
     my_fm = flood_map(merged_file)
 
-    my_fm_product = my_fm.product 
-    my_fm_filename = my_fm.filepath
+    #my_fm_product = my_fm.product 
+    #my_fm_filename = my_fm.filepath
 
     #print(f'my_fm_filename: {my_fm_filename}')
     #print(f'my_fm_product: {my_fm_product}')
     
-    dswxhls_binarize(flood_map(merged_file))
+    dswxhls_binarize(my_fm) #flood_map(merged_file))
 
     # Step 4: Delete all files that are not the binary file 
+    binary_file = Path(work_dir) / "DSWx-HLS_B01_WTR_binary.tif"
+
     for file in Path(work_dir).iterdir(): 
         if file.name != 'DSWx-HLS_B01_WTR_binary.tif':
             file.unlink()
 
-    print(f'DSWx-HLS map written to {merged_file}')
+    print(f'DSWx-HLS map written to {binary_file}')#{merged_file}')
+
+
+def dmb_dswxs1(
+    work_dir : Path,
+    date_of_int : str,
+    xmin : float, 
+    ymin : float, 
+    xmax : float, 
+    ymax : float,
+    time_of_int : str = "12:00:00",
+    buffer : int = 12,
+    utc: bool = True
+): 
+    """
+    Download, Merge, and Binarize DSWx-S1 Product.
+    """   
+    # Step 1: Download DSWx-S1 tiles
+    download_dswxs1(work_dir, date_of_int, xmin, ymin, xmax, ymax, time_of_int, buffer, utc)
+
+    # Step 2: Merge DSWx-S1 tiles together 
+    fm_merge(work_dir, 'DSWx-S1_B02_BWTR')
+
+    # Step 3: Binarize Merged Flood Map
+    merged_file = Path(work_dir) / "DSWx-S1_B02_BWTR_merged.tif"
+
+    my_fm = flood_map(merged_file)
+
+    dswxs1_binarize(my_fm)
+
+    # Step 4: Delete all files that are not the binary file 
+    binary_file = Path(work_dir) / "DSWx-S1_B02_WTR_binary.tif"
+
+    for file in Path(work_dir).iterdir(): 
+        if file.name != 'DSWx-S1_B02_BWTR_binary.tif':
+            file.unlink()
+
+    print(f'DSWx-S1 map written to {binary_file}')
 
 
 #print(check)
