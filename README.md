@@ -118,9 +118,16 @@ This function will download the DSWx-HLS flood product for a user-defined region
 oneflood dl_dswx_hls --bbox -90.25 35.11 -89.90 35.35 --date 2025-04-09
 ```
 
+**dl_dswx_s1 method**
+This function will download the DSWx-S1 flood product for a user-defined region and time period of interest. An example is shown below for a simple region and date of interest. For a full explanation, run the help function as shown above, or refer to the general usage section above. 
+
+```bash 
+oneflood dl_dswx_s1 --bbox -90.25 35.11 -89.90 35.35 --date 2025-04-10
+```
+
 ## Future Work 
 
-We are working to implement the following functions by June 2027. 
+We are working to release V 0.1 by June 2027. 
 
 V 0.1: Present 
 
