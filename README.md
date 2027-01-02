@@ -122,14 +122,22 @@ oneflood dl_dswx_hls --bbox -90.25 35.11 -89.90 35.35 --date 2025-04-09
 
 We are working to implement the following functions by June 2027. 
 
+V 0.1: Present 
+
 * dataset_info: Will display the spatial resolution & extent, temporal resolution & extent, and latency for each flood product. 
-* dl_dswx_s1_method: Will download the DSWx-S1 flood product 
 * dl_vfm_method: Will download the VFM flood product
 * dl_dswx_ni method: Will download the DSWx-NI flood product (expected to drop sometime in 2027).
 * dl_mcdwd method: Will download the MCDWD flood product (Only available before Dec 1, 2026)
 * dl_lowlatency_nisar method: Will download a customized version of the DSWx-NI product that delivers the product more rapidly. 
 * decision_tree method: Will download all available flood products, and synthesize a single flood map based on the availability of different flood products 
-* harmonization method: Will synthesize a flood product at a user-defined time of interest based on a relationship between surface water extent and rainfall and gauge data. 
+* harmonization method: Will synthesize a flood product at a user-defined time of interest based on a relationship between surface water extent and rainfall and gauge data.
+
+V 0.2: Past 
+GFM is available for entire historical record 
+DSWx-HLS will have to be customized 
+
+
+
 
 
 
